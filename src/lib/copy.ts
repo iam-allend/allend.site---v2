@@ -142,6 +142,45 @@ export const copy = {
     hideMascot: l('Sembunyikan maskot', 'Hide mascot'),
     showMascot: l('Panggil maskot', 'Bring the mascot back'),
   },
+  chat: {
+    open: l('Tanya Bit', 'Ask Bit'),
+    close: l('Tutup obrolan', 'Close chat'),
+    title: l('Bit', 'Bit'),
+    subtitle: l('Asisten AI ALLEND, bisa keliru', 'ALLEND AI assistant, can be wrong'),
+    hello: l(
+      'Hai! Aku Bit, asisten AI untuk ALLEND. Tanyakan soal layanan, proyek, atau cara memesan.',
+      "Hi! I'm Bit, the AI assistant for ALLEND. Ask about services, projects, or how to order.",
+    ),
+    greet: l(
+      'Hai, Bit di sini! Asisten AI untuk ALLEND. Ada yang mau ditanyakan soal layanan atau proyek?',
+      "Hi, Bit here! The AI assistant for ALLEND. Anything you'd like to know about services or projects?",
+    ),
+    greetCta: l('Mulai ngobrol', 'Start chatting'),
+    dismiss: l('Tutup sapaan', 'Dismiss'),
+    starters: [
+      l('Layanan apa saja yang tersedia?', 'What services are offered?'),
+      l('Tunjukkan proyek web terbaru', 'Show recent web projects'),
+      l('Bagaimana cara memesan?', 'How do I place an order?'),
+    ],
+    placeholder: l('Tulis pertanyaan…', 'Type a question…'),
+    send: l('Kirim', 'Send'),
+    typing: l('Sedang mengetik', 'Typing'),
+    privacy: l(
+      'Obrolan disimpan dan diproses penyedia AI (Google, Cloudflare). Jangan kirim data pribadi seperti nomor rekening atau sandi.',
+      'Chats are stored and processed by AI providers (Google, Cloudflare). Do not share personal data such as bank details or passwords.',
+    ),
+    direct: l('Hubungi langsung', 'Contact directly'),
+    reset: l('Mulai ulang', 'Start over'),
+    errors: {
+      limited: l('Pesan terlalu cepat. Tunggu beberapa menit lalu coba lagi.', 'Too many messages too fast. Wait a few minutes and try again.'),
+      blocked: l(
+        'Obrolan ini dihentikan karena terlalu banyak pesan. Silakan hubungi langsung lewat halaman kontak.',
+        'This chat was paused for sending too many messages. Please get in touch through the contact page.',
+      ),
+      human: l('Pesanmu diterima. Pemilik situs akan membalas langsung.', 'Message received. The site owner will reply in person.'),
+      server: l('Asisten sedang tidak bisa menjawab. Coba lagi, atau hubungi langsung.', "The assistant can't answer right now. Try again, or get in touch directly."),
+    },
+  },
   notFound: {
     title: l('halaman ini tidak ada.', "this page doesn't exist."),
     body: l('Mungkin tautannya salah ketik, atau halamannya sudah dipindah.', 'The link may have a typo, or the page has moved.'),

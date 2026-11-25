@@ -47,7 +47,7 @@ export function Mascot() {
   }, []);
 
   useEffect(() => {
-    if (pathname !== firstPath.current) handle.current?.navigated();
+    if (pathname !== firstPath.current) handle.current?.navigated(pathname);
     firstPath.current = pathname;
   }, [pathname]);
 

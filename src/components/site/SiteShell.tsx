@@ -5,6 +5,7 @@ import { copy } from '@/lib/copy';
 import { getProfile } from '@/lib/content';
 import { mediaUrl } from '@/lib/format';
 import { translator, type Lang } from '@/lib/i18n';
+import { Chat } from './Chat';
 import { LangSwitch, MenuButton, NavLinks, ThemeToggle } from './HeaderControls';
 import { Mascot, MascotToggle } from './Mascot';
 import { Reveal } from './Reveal';
@@ -18,6 +19,18 @@ export function navItems(lang: Lang) {
     { href: '/about', label: t(copy.nav.about) },
     { href: '/contact', label: t(copy.nav.contact) },
   ];
+}
+
+/** Only the active language's chat copy is sent to the client component. */
+function chatText(lang: Lang) {
+  const t = translator(lang);
+  const c = copy.chat;
+  return {
+    open: t(c.open), close: t(c.close), title: t(c.title), subtitle: t(c.subtitle), hello: t(c.hello),
+    greet: t(c.greet), greetCta: t(c.greetCta), dismiss: t(c.dismiss),
+    starters: c.starters.map(t), placeholder: t(c.placeholder), send: t(c.send), typing: t(c.typing),
+    privacy: t(c.privacy), direct: t(c.direct), reset: t(c.reset), errors: { server: t(c.errors.server) },
+  };
 }
 
 export async function SiteShell({ lang, children }: { lang: Lang; children: React.ReactNode }) {
@@ -80,6 +93,7 @@ export async function SiteShell({ lang, children }: { lang: Lang; children: Reac
 
       <Reveal />
       <Mascot />
+      <Chat lang={lang} text={chatText(lang)} />
       <Suspense><NavProgress /></Suspense>
     </>
   );

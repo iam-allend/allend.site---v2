@@ -44,3 +44,6 @@ next-env.d.ts
 
 # local tooling
 .claude/
+
+# local AI eval reports (contain provider error details)
+docs/ai-eval/

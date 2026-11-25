@@ -1,4 +1,4 @@
-// One-shot particle effects positioned in document coordinates.
+// One-shot particle effects positioned in viewport coordinates (the .fx layer is fixed).
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 
