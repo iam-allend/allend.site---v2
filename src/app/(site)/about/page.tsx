@@ -10,16 +10,12 @@ import { translator, tr } from '@/lib/i18n';
 import { getLang } from '@/lib/lang';
 import { Logo } from '@/components/site/Logo';
 import type { SkillGroup } from '@/lib/types';
+import { emphasise, keySkill } from '@/components/site/emphasis';
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await getLang();
   const profile = await getProfile();
   return { title: tr(copy.about.title, lang), description: tr(profile.about, lang).slice(0, 160) };
-}
-
-/** Wraps the words between *asterisks* in the about title with <em>. */
-function emphasise(text: string) {
-  return text.split(/\*(.+?)\*/g).map((part, i) => (i % 2 ? <em key={i}>{part}</em> : part));
 }
 
 export default async function AboutPage() {
@@ -31,7 +27,14 @@ export default async function AboutPage() {
 
   const web = groups.filter((g) => g.area === 'web');
   const others = groups.filter((g) => g.area !== 'web');
-  const chips = (g: SkillGroup) => <ul className="chips">{g.skills.map((s) => <li key={s.id}>{t(s.name)}</li>)}</ul>;
+  const chips = (g: SkillGroup) => (
+    <ul className="chips">
+      {g.skills.map((s) => {
+        const { name, key } = keySkill(t(s.name));
+        return <li key={s.id} className={key ? 'key' : undefined}>{name}</li>;
+      })}
+    </ul>
+  );
   const latestEducation = education[0];
 
   return (
@@ -103,7 +106,7 @@ export default async function AboutPage() {
                 <h3>{t(e.program)}</h3>
                 <div className="org">{e.institution}</div>
                 {e.grade && <span className="gpa">{t(copy.about.gpa)} {e.grade}</span>}
-                {e.highlights.length > 0 && <ul>{e.highlights.map((h, i) => <li key={i}>{t(h)}</li>)}</ul>}
+                {e.highlights.length > 0 && <ul>{e.highlights.map((h, i) => <li key={i}>{emphasise(t(h))}</li>)}</ul>}
               </article>
             );
           })}

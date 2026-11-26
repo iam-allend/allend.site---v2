@@ -74,7 +74,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
             </div>
             <Bilingual name="kind" label="Jenis" hint="Kontrak, Magang, Freelance…" value={exp?.kind} />
             <Bilingual name="summary" label="Ringkasan" value={exp?.summary} multiline />
-            <BilingualList name="highlights" label="Poin detail" value={exp?.highlights} />
+            <BilingualList name="highlights" label="Poin detail" hint="apit kata penting dengan *bintang* agar menonjol" value={exp?.highlights} />
             <Check name="on_home" label="Tampilkan di beranda" checked={exp?.on_home} />
           </FormSection>
         </AdminForm>

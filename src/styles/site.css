@@ -977,3 +977,8 @@ html[data-bit="dock"] .chat-hello { bottom: calc(84px + var(--bit-h, 56px)); }
 @media (prefers-reduced-motion: reduce) { .chat-hello { animation: none; } }
 
 .chat-head .bit-avatar { color: var(--ink); font: inherit; }
+
+/* Emphasis typed as *words* in the admin */
+.timeline em, .edu em, .case-points em { font-style: normal; font-weight: 600; color: var(--ink); }
+.chips li.key { background: var(--ink); color: var(--paper); font-weight: 600; }
+.chips.on-paper li.key { background: var(--ink); }

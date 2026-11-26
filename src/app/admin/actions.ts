@@ -26,6 +26,12 @@ function published() {
   revalidatePath('/admin', 'layout');
 }
 
+/** Drops the public page cache so changes made outside the admin (scripts, SQL) show at once. */
+export async function refreshSite() {
+  await requireAdmin();
+  published();
+}
+
 /* ---------- projects ---------- */
 
 export async function saveProject(id: string | null, _: FormState, form: FormData): Promise<FormState> {

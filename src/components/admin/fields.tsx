@@ -44,12 +44,12 @@ export function Bilingual({ name, label, hint, value, multiline = false, rows = 
 }
 
 /** List of bilingual lines: one item per line, the two columns paired by line number. */
-export function BilingualList({ name, label, value, rows = 4 }: Base & { value?: I18n[]; rows?: number }) {
+export function BilingualList({ name, label, hint, value, rows = 4 }: Base & { value?: I18n[]; rows?: number }) {
   return (
     <Bilingual
       name={name}
       label={label}
-      hint="satu poin per baris; baris EN dipasangkan dengan baris ID"
+      hint={`satu poin per baris; baris EN dipasangkan dengan baris ID${hint ? `; ${hint}` : ''}`}
       multiline
       rows={rows}
       value={{ id: (value ?? []).map((v) => v.id).join('\n'), en: (value ?? []).map((v) => v.en).join('\n') }}

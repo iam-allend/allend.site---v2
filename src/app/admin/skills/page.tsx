@@ -15,7 +15,7 @@ const AREAS = [
   { value: 'soft', label: 'Soft skills' },
 ];
 
-const SKILLS_HINT = 'satu per baris; tulis “Indonesia | English” bila namanya berbeda';
+const SKILLS_HINT = 'satu per baris; tulis “Indonesia | English” bila namanya berbeda; apit dengan *bintang* untuk keahlian utama';
 
 const skillLines = (g?: SkillGroup) =>
   (g?.skills ?? []).map((s) => (s.name.id === s.name.en ? s.name.id : `${s.name.id} | ${s.name.en}`)).join('\n');

@@ -5,7 +5,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 type I18n = { id: string; en: string };
-const both = (v: I18n | null | undefined) => (v ? (v.id === v.en ? v.id : `${v.id} / ${v.en}`) : '');
+const plain = (s: string) => s.replaceAll('*', '');
+const both = (v: I18n | null | undefined) => (v ? (v.id === v.en ? plain(v.id) : `${plain(v.id)} / ${plain(v.en)}`) : '');
 const line = (parts: (string | null | undefined)[]) => parts.filter(Boolean).join(' · ');
 
 const monthYear = (iso: string | null) =>

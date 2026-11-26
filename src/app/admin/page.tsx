@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { IconClock, IconEdit, IconFolder, IconMail, IconPlus, IconUser } from '@/components/admin/icons';
 import { FrameView, projectFrames } from '@/components/site/ProjectMedia';
+import { ActionButton } from '@/components/admin/AdminForm';
 import { requireAdmin } from '@/lib/auth';
+import { refreshSite } from './actions';
 import { dateTime } from '@/lib/format';
 import type { Message, ProjectCard, ProjectStatus } from '@/lib/types';
 
@@ -38,7 +40,10 @@ export default async function DashboardPage() {
           <h1>Ringkasan</h1>
           <p>Semua yang tampil di situs dikelola dari sini.</p>
         </div>
-        <Link className="btn solid" href="/admin/projects/new"><IconPlus /> Proyek baru</Link>
+        <div className="adm-actions">
+          <ActionButton action={refreshSite} label="Segarkan situs" done="Situs publik diperbarui" className="btn line" />
+          <Link className="btn solid" href="/admin/projects/new"><IconPlus /> Proyek baru</Link>
+        </div>
       </div>
 
       <div className="adm-stats">

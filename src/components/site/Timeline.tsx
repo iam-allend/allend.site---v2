@@ -1,6 +1,7 @@
 import { period } from '@/lib/format';
 import { translator, type Lang } from '@/lib/i18n';
 import type { Experience } from '@/lib/types';
+import { emphasise } from './emphasis';
 
 /** Vertical experience timeline. `detailed` lists highlights instead of the one-line summary. */
 export function Timeline({ items, lang, detailed = false }: { items: Experience[]; lang: Lang; detailed?: boolean }) {
@@ -20,9 +21,9 @@ export function Timeline({ items, lang, detailed = false }: { items: Experience[
               {item.organization} {item.kind && <small>· {t(item.kind)}</small>}
             </div>
             {showList ? (
-              <ul>{item.highlights.map((h, i) => <li key={i}>{t(h)}</li>)}</ul>
+              <ul>{item.highlights.map((h, i) => <li key={i}>{emphasise(t(h))}</li>)}</ul>
             ) : (
-              item.summary && <p>{t(item.summary)}</p>
+              item.summary && <p>{emphasise(t(item.summary))}</p>
             )}
           </li>
         );

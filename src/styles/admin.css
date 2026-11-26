@@ -276,3 +276,4 @@
   .msg summary .avatar { display: none; }
   .form-section { padding: 16px; }
 }
+.adm-actions { display: flex; flex-wrap: wrap; gap: 10px; }

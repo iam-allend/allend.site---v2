@@ -1,3 +1,4 @@
+import { emphasise } from '@/components/site/emphasis';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -96,7 +97,7 @@ export default async function ProjectPage({ params }: Props) {
             <div className="case-work rv">
               <h2>{t(c.whatIDid)}</h2>
               <ul className="case-points">
-                {project.highlights.map((h, i) => <li key={i}>{t(h)}</li>)}
+                {project.highlights.map((h, i) => <li key={i}>{emphasise(t(h))}</li>)}
               </ul>
             </div>
           )}
