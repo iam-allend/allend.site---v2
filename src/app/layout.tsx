@@ -1,10 +1,22 @@
 import type { Metadata, Viewport } from 'next';
-import { JetBrains_Mono, Schibsted_Grotesk } from 'next/font/google';
+import localFont from 'next/font/local';
 import { getLang } from '@/lib/lang';
 import '@/styles/site.css';
 
-const sans = Schibsted_Grotesk({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-sans' });
-const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-mono' });
+// Self-hosted variable fonts (latin subset from Google Fonts, OFL). Fetching them from Google
+// at build time failed intermittently on Vercel, so the files live in the repo.
+const sans = localFont({
+  src: './fonts/schibsted-grotesk-latin.woff2',
+  weight: '400 800',
+  variable: '--font-sans',
+  fallback: ['ui-sans-serif', 'system-ui', 'Segoe UI', 'Arial', 'sans-serif'],
+});
+const mono = localFont({
+  src: './fonts/jetbrains-mono-latin.woff2',
+  weight: '400 500',
+  variable: '--font-mono',
+  fallback: ['ui-monospace', 'Consolas', 'monospace'],
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'),
