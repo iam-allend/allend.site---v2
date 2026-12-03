@@ -51,8 +51,7 @@ export const getFeaturedProjects = cached('projects:featured', async () =>
 
 export const getProjectPage = cached('projects:page', async (category: string | null, page: number, per: number) => {
   const from = (page - 1) * per;
-  // Feed collections render as grids below the cards (getFeeds), not as paged cards.
-  let query = cardQuery().eq('layout', 'case').range(from, from + per - 1);
+  let query = cardQuery().range(from, from + per - 1);
   if (category) query = query.eq('category', category);
   const { data, count, error } = await query;
   if (error) throw new Error(`Could not load projects: ${error.message}`);
@@ -106,12 +105,12 @@ export const getProject = cached('project', async (slug: string) =>
   ),
 );
 
-/** Every published feed collection with all its images (lean columns; grids lazy-load thumbnails). */
+/** Every published feed collection with all its images; /portfolio swaps them in for their card. */
 export const getFeeds = cached('projects:feeds', async () =>
   must<FeedCollection[]>(
     await publicDb
       .from('v2_projects')
-      .select('id, slug, category, year, title, client, role, period, images:v2_project_images(id, bucket, path, thumb_path, width, height, alt, sort, source_url)')
+      .select('id, slug, category, year, title, client, summary, role, period, images:v2_project_images(id, bucket, path, thumb_path, width, height, alt, sort, source_url)')
       .eq('status', 'published')
       .eq('layout', 'feed')
       .order('sort')

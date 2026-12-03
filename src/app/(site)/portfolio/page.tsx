@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Pager } from '@/components/Pager';
-import { FeedCollections, type FeedBlock } from '@/components/site/FeedCollections';
+import { FeedCard, type FeedBlock } from '@/components/site/FeedCollections';
 import { WorkCard } from '@/components/site/WorkCard';
 import { copy } from '@/lib/copy';
 import { getCategories, getCategoryCounts, getFeeds, getProjectPage, pageParams } from '@/lib/content';
@@ -30,24 +30,30 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
     getFeeds(),
   ]);
 
-  // Feed collections sit under the cards on the first page of "All" or their own category.
-  const blocks: FeedBlock[] = result.page === 1
-    ? feeds.filter((f) => !active || f.category === active).map((f) => ({
-        slug: f.slug,
-        title: t(f.title),
-        meta: [t(f.role), t(f.period) || f.year].filter(Boolean).join(' · '),
-        items: f.images.map((img, i) => ({
-          thumb: mediaUrl(img.thumb_path ?? img.path, img.bucket),
-          full: mediaUrl(img.path, img.bucket),
-          width: img.width,
-          height: img.height,
-          alt: img.alt ? t(img.alt) : `${t(f.title)} ${i + 1}`,
-          source: img.source_url ?? null,
-        })),
-      })).filter((b) => b.items.length > 0)
-    : [];
-
   const categoryName = (slug: string) => t(categories.find((cat) => cat.slug === slug)?.name);
+
+  // Feed collections take their card's place in the grid as one full-width card with every design.
+  const feedBlock = (slug: string): FeedBlock | null => {
+    const f = feeds.find((x) => x.slug === slug);
+    if (!f || f.images.length === 0) return null;
+    return {
+      slug: f.slug,
+      title: t(f.title),
+      category: categoryName(f.category),
+      meta: [t(f.client), t(f.role), t(f.period) || f.year].filter(Boolean).join(' · '),
+      summary: t(f.summary),
+      items: f.images.map((img, i) => ({
+        thumb: mediaUrl(img.thumb_path ?? img.path, img.bucket),
+        full: mediaUrl(img.path, img.bucket),
+        width: img.width,
+        height: img.height,
+        alt: img.alt ? t(img.alt) : `${t(f.title)} ${i + 1}`,
+        source: img.source_url ?? null,
+      })),
+    };
+  };
+  const feedLabels = { designs: t(copy.work.designs), viewPost: t(copy.work.viewPost), prev: t(copy.project.prevPhoto), next: t(copy.project.nextPhoto), close: t(copy.project.close) };
+
   const filters = [
     { slug: null, label: t(copy.work.all), count: total },
     ...categories.map((cat) => ({ slug: cat.slug, label: t(cat.name), count: counts[cat.slug] ?? 0 })),
@@ -63,12 +69,15 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
       <div className="work-layout">
         <div>
           <div className="grid-work">
-            {result.items.length === 0 && blocks.length === 0 && <p className="empty">{t(copy.work.empty)}</p>}
-            {result.items.map((p, i) => (
-              <WorkCard key={p.id} project={p} lang={lang} categoryName={categoryName(p.category)} eager={i < 2} />
-            ))}
+            {result.items.length === 0 && <p className="empty">{t(copy.work.empty)}</p>}
+            {result.items.map((p, i) => {
+              const block = p.layout === 'feed' ? feedBlock(p.slug) : null;
+              return block
+                ? <FeedCard key={p.id} block={block} labels={feedLabels} />
+                : <WorkCard key={p.id} project={p} lang={lang} categoryName={categoryName(p.category)} eager={i < 2} />;
+            })}
           </div>
-          {result.total > 0 && <Pager
+          <Pager
             path="/portfolio"
             params={{ c: active ?? undefined }}
             page={result.page}
@@ -76,19 +85,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
             pages={result.pages}
             total={result.total}
             labels={{ showing: t(copy.pager.showing), of: t(copy.pager.of), perPage: t(copy.pager.perPage), prev: t(copy.pager.prev), next: t(copy.pager.next) }}
-          />}
-          {blocks.length > 0 && (
-            <div className="feeds">
-              <header className="feeds-head">
-                <h2>{t(copy.work.feeds)}</h2>
-                <p>{t(copy.work.feedsIntro)}</p>
-              </header>
-              <FeedCollections
-                blocks={blocks}
-                labels={{ designs: t(copy.work.designs), viewPost: t(copy.work.viewPost), prev: t(copy.project.prevPhoto), next: t(copy.project.nextPhoto), close: t(copy.project.close) }}
-              />
-            </div>
-          )}
+          />
         </div>
 
         <aside className="cat-nav">
