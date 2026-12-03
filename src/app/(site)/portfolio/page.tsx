@@ -1,13 +1,16 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Pager } from '@/components/Pager';
-import { FeedTiles, type FeedBlock } from '@/components/site/FeedCollections';
+import { DesignTile, type DesignTileData } from '@/components/site/DesignTile';
+import { FeedLightbox, type FeedCollection } from '@/components/site/FeedCollections';
 import { WorkCard } from '@/components/site/WorkCard';
 import { copy } from '@/lib/copy';
 import { getCategories, getCategoryCounts, getFeeds, getProjectPage, pageParams } from '@/lib/content';
 import { mediaUrl } from '@/lib/format';
 import { translator, tr } from '@/lib/i18n';
 import { getLang } from '@/lib/lang';
+import type { ProjectCard } from '@/lib/types';
+import { packRows, type Cell as WorkCell } from '@/lib/work-rows';
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await getLang();
@@ -32,26 +35,70 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
 
   const categoryName = (slug: string) => t(categories.find((cat) => cat.slug === slug)?.name);
 
-  // A feed collection takes its card's place in the grid, spread into one tile per design.
-  const month = new Intl.DateTimeFormat(lang === 'id' ? 'id-ID' : 'en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
-  const feedBlock = (slug: string): FeedBlock | null => {
-    const f = feeds.find((x) => x.slug === slug);
-    if (!f || f.images.length === 0) return null;
-    return {
-      slug: f.slug,
-      title: t(f.title),
-      brand: t(f.client) || t(f.title),
-      items: f.images.map((img, i) => ({
-        thumb: mediaUrl(img.thumb_path ?? img.path, img.bucket),
-        full: mediaUrl(img.path, img.bucket),
-        width: img.width,
-        height: img.height,
-        alt: img.alt ? t(img.alt) : `${t(f.title)} ${i + 1}`,
-        source: img.source_url ?? null,
-        date: img.posted_on ? month.format(new Date(img.posted_on)) : null,
-      })),
-    };
-  };
+  // Design projects show as 4:5 tiles (feed collections spread into one tile per post);
+  // everything else keeps the web card. packRows mixes both into gap-free rows.
+  const day = new Intl.DateTimeFormat(lang === 'id' ? 'id-ID' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const collections: Record<string, FeedCollection> = {};
+  type Cell = WorkCell<ProjectCard, DesignTileData>;
+  const cells: Cell[] = result.items.flatMap((p): Cell[] => {
+    if (p.category !== 'design') return [{ wide: true, key: p.id, item: p }];
+    const feed = p.layout === 'feed' ? feeds.find((f) => f.slug === p.slug) : undefined;
+    if (feed) {
+      const title = t(feed.title);
+      const brand = t(feed.client) || title;
+      collections[feed.slug] = {
+        title,
+        brand,
+        items: feed.images.map((img, i) => ({
+          full: mediaUrl(img.path, img.bucket),
+          width: img.width,
+          height: img.height,
+          alt: img.alt ? t(img.alt) : `${title} ${i + 1}`,
+          source: img.source_url ?? null,
+          date: img.posted_on ? day.format(new Date(img.posted_on)) : null,
+        })),
+      };
+      return feed.images.map((img, i) => ({
+        wide: false,
+        key: img.id,
+        item: {
+          key: img.id,
+          thumb: mediaUrl(img.thumb_path ?? img.path, img.bucket),
+          width: img.width,
+          height: img.height,
+          alt: img.alt ? t(img.alt) : `${title} ${i + 1}`,
+          feed: { slug: feed.slug, index: i },
+          badge: img.source_url?.includes('instagram.com') ? 'Instagram' : null,
+          date: img.posted_on ? day.format(new Date(img.posted_on)) : null,
+          title: brand,
+          sub: [brand === title ? null : title, t(feed.role)].filter(Boolean).join(' · ') || null,
+          text: img.alt ? t(img.alt) : null,
+          cta: null,
+        },
+      }));
+    }
+    const cover = p.images[0];
+    const photos = p.photos?.[0]?.count ?? p.images.length;
+    return [{
+      wide: false,
+      key: p.id,
+      item: {
+        key: p.id,
+        thumb: cover ? mediaUrl(cover.path, cover.bucket) : null,
+        width: cover?.width ?? null,
+        height: cover?.height ?? null,
+        alt: t(p.title),
+        href: `/portfolio/${p.slug}`,
+        badge: photos > 0 ? `${photos} ${t(copy.work.photos)}` : null,
+        date: null,
+        title: t(p.title),
+        sub: [t(p.client), p.year].filter(Boolean).join(' · ') || null,
+        text: t(p.summary) || null,
+        cta: t(copy.work.details),
+      },
+    }];
+  });
+  const rows = packRows<ProjectCard, DesignTileData>(cells);
   const feedLabels = { viewPost: t(copy.work.viewPost), prev: t(copy.project.prevPhoto), next: t(copy.project.nextPhoto), close: t(copy.project.close) };
 
   const filters = [
@@ -68,15 +115,16 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
 
       <div className="work-layout">
         <div>
-          <div className="grid-work">
+          <div className="work-rows">
             {result.items.length === 0 && <p className="empty">{t(copy.work.empty)}</p>}
-            {result.items.map((p, i) => {
-              const block = p.layout === 'feed' ? feedBlock(p.slug) : null;
-              return block
-                ? <FeedTiles key={p.id} block={block} labels={feedLabels} />
-                : <WorkCard key={p.id} project={p} lang={lang} categoryName={categoryName(p.category)} eager={i < 2} />;
-            })}
+            {rows.map((row, r) => (
+              <div key={row.key} className={`work-row ${row.kind}`}>
+                {row.web.map((p) => <WorkCard key={p.id} project={p} lang={lang} categoryName={categoryName(p.category)} eager={r < 1} />)}
+                {row.designs.map((d) => <DesignTile key={d.key} tile={d} />)}
+              </div>
+            ))}
           </div>
+          {Object.keys(collections).length > 0 && <FeedLightbox collections={collections} labels={feedLabels} />}
           <Pager
             path="/portfolio"
             params={{ c: active ?? undefined }}
