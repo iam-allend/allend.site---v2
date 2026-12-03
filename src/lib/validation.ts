@@ -45,6 +45,7 @@ export const projectSchema = z.object({
   slug: slugSchema,
   category: slugSchema,
   status: z.enum(['draft', 'published']),
+  layout: z.enum(['case', 'feed']),
   featured: z.boolean(),
   sort: z.coerce.number().int().min(0).max(100000),
   year: optional(12),

@@ -53,6 +53,11 @@ export const copy = {
     empty: l('Belum ada proyek di kategori ini.', 'No projects in this category yet.'),
     photos: l('foto', 'photos'),
     details: l('Lihat detail', 'View details'),
+    feeds: l('Desain grafis', 'Graphic design'),
+    feedsIntro: l('Feed dan materi promosi yang saya buat untuk tiap perusahaan. Klik untuk melihat lebih besar.', 'Feeds and promotional pieces I made for each company. Click to view larger.'),
+    designs: l('desain', 'designs'),
+    viewPost: l('Lihat post', 'View post'),
+    seeDesigns: l('Lihat desain', 'See the designs'),
   },
   pager: {
     showing: l('Menampilkan', 'Showing'),

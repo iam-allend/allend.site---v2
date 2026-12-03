@@ -3,6 +3,7 @@ import { HeroDevice } from '@/components/home/HeroDevice';
 import { ErdIllustration, PenIllustration, RouterIllustration } from '@/components/home/Illustrations';
 import { ArrowRight, Download } from '@/components/icons';
 import { ContactPanel } from '@/components/site/ContactPanel';
+import { keySkill } from '@/components/site/emphasis';
 import { projectFrames } from '@/components/site/ProjectMedia';
 import { Thumbs } from '@/components/site/Thumbs';
 import { Timeline } from '@/components/site/Timeline';
@@ -19,8 +20,8 @@ export default async function HomePage() {
   const [profile, featured, homeExperience, groups] = await Promise.all([
     getProfile(), getFeaturedProjects(), getExperiences(true), getSkillGroups(),
   ]);
-  const webSkills = groups.filter((g) => g.area === 'web').flatMap((g) => g.skills.map((s) => t(s.name)));
-  const dailyStack = groups.filter((g) => g.area === 'web').slice(0, 3).flatMap((g) => g.skills.slice(0, 3).map((s) => t(s.name)));
+  const webSkills = groups.filter((g) => g.area === 'web').flatMap((g) => g.skills.map((s) => keySkill(t(s.name)).name));
+  const dailyStack = groups.filter((g) => g.area === 'web').slice(0, 3).flatMap((g) => g.skills.slice(0, 3).map((s) => keySkill(t(s.name)).name));
   const [roleFirst, ...roleRest] = t(profile.headline).split(' ');
 
   return (
@@ -30,6 +31,10 @@ export default async function HomePage() {
           <div className="hero-grid">
             <div>
               <div className="byline">
+                {profile.avatar_path && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img className="byline-photo" src={mediaUrl(profile.avatar_path)} alt={profile.full_name} width={48} height={48} />
+                )}
                 <span><strong>{profile.full_name}</strong><small>Living with intention</small></span>
               </div>
               <h1 className="role-title">{roleFirst}<br />{roleRest.join(' ')}<em>.</em></h1>

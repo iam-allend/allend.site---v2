@@ -12,7 +12,7 @@ export type Compressed = { blob: Blob; width: number; height: number };
  * Re-encode an image as WebP no larger than `maxBytes`.
  * Lowers quality first, then shrinks the image 15% at a time and tries again.
  */
-export async function compressImage(file: File, maxSide: number, maxBytes = MAX_IMAGE_BYTES): Promise<Compressed> {
+export async function compressImage(file: Blob, maxSide: number, maxBytes = MAX_IMAGE_BYTES, minSide = MIN_SIDE): Promise<Compressed> {
   const bitmap = await createImageBitmap(file);
   try {
     let scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
@@ -32,7 +32,7 @@ export async function compressImage(file: File, maxSide: number, maxBytes = MAX_
         if (blob.size <= maxBytes) return { blob, width, height };
       }
 
-      if (Math.max(width, height) * 0.85 < MIN_SIDE) break;
+      if (Math.max(width, height) * 0.85 < minSide) break;
       scale *= 0.85;
     }
 

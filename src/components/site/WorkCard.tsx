@@ -20,7 +20,7 @@ export function WorkCard({ project, lang, categoryName, eager = false }: {
   const meta = [t(project.client), project.year].filter(Boolean).join(' · ');
 
   return (
-    <Link className="wcard rv" href={`/portfolio/${project.slug}`}>
+    <Link className="wcard rv" href={project.layout === 'feed' ? `/portfolio?c=${project.category}#${project.slug}` : `/portfolio/${project.slug}`}>
       <div className="wcard-media">
         <FrameView frame={cover} eager={eager} />
         {photos > 1 && <FrameView frame={hover} />}
@@ -38,7 +38,7 @@ export function WorkCard({ project, lang, categoryName, eager = false }: {
           {hasLive && <span>Live</span>}
           {hasRepo && <span>GitHub</span>}
         </span>
-        <span className="wcard-go">{t(copy.work.details)} →</span>
+        <span className="wcard-go">{t(project.layout === 'feed' ? copy.work.seeDesigns : copy.work.details)} →</span>
       </div>
     </Link>
   );

@@ -1,10 +1,11 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { addProjectImage, deleteProjectImage, moveProjectImage } from '@/app/admin/actions';
+import { addProjectImage, deleteProjectImage, reorderProjectImages } from '@/app/admin/actions';
 import type { ProjectImage } from '@/lib/types';
 import { toast } from '@/lib/toast';
 import { IconTrash } from './icons';
+import { Sortable } from './Sortable';
 import { Uploader } from './Uploader';
 
 type Image = ProjectImage & { url: string };
@@ -13,14 +14,15 @@ export function ProjectImages({ projectId, images }: { projectId: string; images
   const [busyId, setBusyId] = useState<string | null>(null);
   const [, start] = useTransition();
 
-  const run = (id: string, task: () => Promise<void>, done: string) => {
+  const remove = (id: string) => {
+    if (!confirm('Hapus gambar ini?')) return;
     setBusyId(id);
     start(async () => {
       try {
-        await task();
-        toast(done);
+        await deleteProjectImage(id);
+        toast('Gambar dihapus.');
       } catch {
-        toast('Gagal memproses gambar.', 'err');
+        toast('Gagal menghapus gambar.', 'err');
       } finally {
         setBusyId(null);
       }
@@ -29,33 +31,31 @@ export function ProjectImages({ projectId, images }: { projectId: string; images
 
   return (
     <div className="images-manager">
+      {images.length > 1 && <p className="sort-hint">Tahan lalu geser gambar untuk mengubah urutan. Gambar pertama jadi sampul.</p>}
       {images.length > 0 && (
-        <div className="media-grid">
-          {images.map((img, i) => (
-            <figure key={img.id} className={`media-item${busyId === img.id ? ' is-busy' : ''}`}>
+        <Sortable
+          className="media-grid"
+          items={images}
+          keyOf={(img) => img.id}
+          disabled={!!busyId}
+          onSave={(ids) => reorderProjectImages(projectId, ids)}
+          render={(img, i) => (
+            <figure className={`media-item${busyId === img.id ? ' is-busy' : ''}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={img.url} alt="" loading="lazy" />
+              <img src={img.url} alt="" loading="lazy" draggable={false} />
               {i === 0 && <span className="media-tag">Sampul</span>}
               {busyId === img.id && <span className="media-wait"><span className="spin" /></span>}
               <div className="bar">
                 <span className="data">#{i + 1}</span>
                 <span className="bar-actions">
-                  <button type="button" disabled={i === 0 || !!busyId} onClick={() => run(img.id, () => moveProjectImage(projectId, img.id, -1), 'Urutan diubah.')} aria-label="Geser ke kiri">←</button>
-                  <button type="button" disabled={i === images.length - 1 || !!busyId} onClick={() => run(img.id, () => moveProjectImage(projectId, img.id, 1), 'Urutan diubah.')} aria-label="Geser ke kanan">→</button>
-                  <button
-                    type="button"
-                    className="danger"
-                    disabled={!!busyId}
-                    aria-label="Hapus gambar"
-                    onClick={() => confirm('Hapus gambar ini?') && run(img.id, () => deleteProjectImage(img.id), 'Gambar dihapus.')}
-                  >
+                  <button type="button" className="danger" disabled={!!busyId} aria-label="Hapus gambar" onClick={() => remove(img.id)}>
                     <IconTrash />
                   </button>
                 </span>
               </div>
             </figure>
-          ))}
-        </div>
+          )}
+        />
       )}
       <Uploader
         folder={`projects/${projectId}`}

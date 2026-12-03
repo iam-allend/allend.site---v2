@@ -146,3 +146,17 @@ select * from v2_ai_usage order by period desc, key;
 ```sql
 update v2_ai_conversations set status = 'ai' where channel = 'whatsapp' and external_id = '<nomor, mis. 6281234567890>';
 ```
+
+## 4. Koleksi feed desain
+
+1. **Jalankan migrasi** sebelum deploy kode ini: Supabase → SQL Editor → tempel isi
+   `supabase/migrations/20261203000000_v2_design_feeds.sql` → Run. Menambah kolom
+   `layout` di `v2_projects` dan `source_url`, `thumb_path`, `featured`, `posted_on` di
+   `v2_project_images`. Tanpa migrasi ini halaman Karya akan error.
+2. **Buat koleksi:** Admin → Proyek baru → Kategori *Desain*, Tampilan *Koleksi feed*. Satu
+   koleksi per perusahaan; isi Klien, Peran, dan Periode (tampil di kepala grid).
+3. **Isi desain:** di halaman proyek, tempel link post Instagram (satu per baris) → *Ambil desain*.
+   Gambar diambil dari halaman embed publik Instagram, dikompres jadi WebP ≤100 KB + thumbnail
+   ≤40 KB, dan disimpan di Storage. Tanggal post dihitung dari kode link.
+4. Link yang gagal (post privat, dihapus, atau dibatasi Instagram): klik *Coba lagi*, atau
+   *Unggah gambar* di barisnya untuk memakai file sendiri dengan link yang sama.

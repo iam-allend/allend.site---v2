@@ -16,12 +16,14 @@ type Item = { name: string; state: 'wait' | 'work' | 'done' | 'fail'; note: stri
  * Uploads straight from the browser to Storage (RLS: admins only), then lets a
  * server action record the file. Images are compressed to ≤100 KB WebP first.
  */
-export function Uploader({ folder, kind, label, hint, multiple = false, maxSize = 1600, onUploaded }: {
+export function Uploader({ folder, kind, label, hint, multiple = false, max = 12, maxSize = 1600, onUploaded }: {
   folder: string;
   kind: 'image' | 'pdf';
   label: string;
   hint: string;
   multiple?: boolean;
+  /** Files per batch when `multiple`. */
+  max?: number;
   maxSize?: number;
   onUploaded: (file: Uploaded) => Promise<void>;
 }) {
@@ -35,7 +37,7 @@ export function Uploader({ folder, kind, label, hint, multiple = false, maxSize 
 
   const upload = async (files: FileList | null) => {
     if (!files?.length || busy) return;
-    const list = [...files].slice(0, multiple ? 12 : 1);
+    const list = [...files].slice(0, multiple ? max : 1);
     setItems(list.map((f) => ({ name: f.name, state: 'wait', note: formatBytes(f.size) })));
     setBusy(true);
     const db = createBrowserDb();

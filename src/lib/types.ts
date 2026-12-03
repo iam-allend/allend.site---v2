@@ -37,13 +37,22 @@ export type ProjectImage = {
   width: number | null;
   height: number | null;
   sort: number;
+  /** Feed collections: where the design was published, the grid copy, and print/home picks. */
+  source_url?: string | null;
+  thumb_path?: string | null;
+  featured?: boolean;
+  posted_on?: string | null;
 };
+
+/** 'case' = case study card with a detail page; 'feed' = every image shown as a grid on /portfolio. */
+export type ProjectLayout = 'case' | 'feed';
 
 export type Project = {
   id: string;
   slug: string;
   category: string;
   status: ProjectStatus;
+  layout: ProjectLayout;
   featured: boolean;
   sort: number;
   year: string | null;
@@ -61,10 +70,13 @@ export type Project = {
 };
 
 /** Lean project shape used by lists and cards (see CARD_FIELDS in lib/content). */
-export type ProjectCard = Pick<Project, 'id' | 'slug' | 'category' | 'year' | 'featured' | 'sort' | 'title' | 'client' | 'summary' | 'scope' | 'links' | 'images'> & {
+export type ProjectCard = Pick<Project, 'id' | 'slug' | 'category' | 'layout' | 'year' | 'featured' | 'sort' | 'title' | 'client' | 'summary' | 'scope' | 'links' | 'images'> & {
   /** Total image count (lists only load the first three images). */
   photos?: { count: number }[];
 };
+
+/** A feed collection as /portfolio shows it: header facts plus every image. */
+export type FeedCollection = Pick<Project, 'id' | 'slug' | 'category' | 'year' | 'title' | 'client' | 'role' | 'period' | 'images'>;
 
 /** Minimal project reference (index, neighbours). */
 export type ProjectRef = Pick<Project, 'id' | 'slug' | 'sort' | 'category' | 'title' | 'summary' | 'images'>;

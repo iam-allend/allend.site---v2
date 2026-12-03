@@ -24,6 +24,7 @@ export function ProjectForm({ project, categories, nextSort }: { project?: Proje
           <Select name="status" label="Status" value={project?.status ?? 'draft'} options={[{ value: 'draft', label: 'Draf' }, { value: 'published', label: 'Terbit' }]} />
           <Text name="sort" label="Urutan" type="number" value={project?.sort ?? nextSort} />
         </div>
+        <Select name="layout" label="Tampilan" value={project?.layout ?? 'case'} options={[{ value: 'case', label: 'Studi kasus: kartu dengan halaman detail' }, { value: 'feed', label: 'Koleksi feed: semua gambar tampil langsung di Karya' }]} />
         <Check name="featured" label="Unggulan, tampil di beranda" checked={project?.featured} />
       </FormSection>
 

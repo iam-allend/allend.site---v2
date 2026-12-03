@@ -277,3 +277,34 @@
   .form-section { padding: 16px; }
 }
 .adm-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* ---------- drag to sort (components/admin/Sortable) ---------- */
+.sort-hint { font-size: 13px; color: var(--ink-3); margin: 0 0 10px; }
+.sort-item { cursor: grab; touch-action: manipulation; -webkit-touch-callout: none; user-select: none; }
+.sort-item img { -webkit-user-drag: none; pointer-events: none; }
+.sort-item.is-slot { opacity: .25; outline: 2px dashed var(--ink-3); outline-offset: -2px; border-radius: var(--r-md); }
+.sortable.is-saving { opacity: .7; pointer-events: none; }
+.sort-ghost {
+  position: fixed; left: 0; top: 0; z-index: 90; pointer-events: none; will-change: transform;
+  box-shadow: 0 18px 40px -12px rgb(0 0 0 / .35); border-radius: var(--r-md); rotate: 1.5deg;
+}
+.sort-ghost > * { height: 100%; }
+html.is-sorting, html.is-sorting * { cursor: grabbing !important; user-select: none; }
+
+/* ---------- feed collections (components/admin/FeedManager) ---------- */
+.feed-manager { display: grid; gap: 18px; }
+.feed-import { display: grid; gap: 10px; }
+.feed-import textarea { font-family: var(--f-mono); font-size: 13px; }
+.feed-import-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.feed-rows { max-height: 320px; overflow: auto; }
+.upload-list li.dup > i { background: var(--ink-3); }
+.upload-list li.dup .note { color: var(--ink-3); }
+.feed-manual { margin-left: 10px; color: var(--ink); text-decoration: underline; cursor: pointer; font-family: var(--f-sans); }
+.feed-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; color: var(--ink-2); }
+.feed-grid { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px; }
+.feed-grid .media-item img { aspect-ratio: 4 / 5; }
+.feed-grid .bar { padding: 6px; }
+.bar-actions a { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--rule); background: var(--paper); border-radius: var(--r-md); color: var(--ink-2); }
+.bar-actions a:hover { border-color: var(--ink); color: var(--ink); }
+.bar-actions a .ic { width: 14px; height: 14px; }
+.bar-actions button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }

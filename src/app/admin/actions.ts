@@ -12,6 +12,8 @@ import {
   educationSchema, experienceSchema, profileSchema, projectSchema, skillGroupSchema,
 } from '@/lib/validation';
 import { MEDIA_BUCKET, MEDIA_ROOT } from '@/lib/format';
+import { fetchInstagramPreview, instagramCode, instagramDate, instagramUrl } from '@/lib/instagram';
+import { z } from 'zod';
 
 type Db = Awaited<ReturnType<typeof requireAdmin>>['db'];
 
@@ -20,6 +22,10 @@ async function removeOwnFiles(db: Db, files: { bucket: string; path: string }[])
   const own = files.filter((f) => f.bucket === MEDIA_BUCKET && f.path.startsWith(`${MEDIA_ROOT}/`)).map((f) => f.path);
   if (own.length) await db.storage.from(MEDIA_BUCKET).remove(own);
 }
+
+/** Image rows → file list including the grid thumbnail of feed images. */
+const withThumbs = (rows: { bucket: string; path: string; thumb_path?: string | null }[]) =>
+  rows.flatMap((r) => [{ bucket: r.bucket, path: r.path }, ...(r.thumb_path ? [{ bucket: r.bucket, path: r.thumb_path }] : [])]);
 
 function published() {
   revalidateTag(CONTENT_TAG);
@@ -54,8 +60,8 @@ export async function saveProject(id: string | null, _: FormState, form: FormDat
 
 export async function deleteProject(id: string) {
   const { db } = await requireAdmin();
-  const { data: images } = await db.from('v2_project_images').select('bucket, path').eq('project_id', id);
-  await removeOwnFiles(db, images ?? []);
+  const { data: images } = await db.from('v2_project_images').select('bucket, path, thumb_path').eq('project_id', id);
+  await removeOwnFiles(db, withThumbs(images ?? []));
   await db.from('v2_projects').delete().eq('id', id);
   published();
   redirect('/admin/projects?toast=deleted');
@@ -71,22 +77,99 @@ export async function addProjectImage(projectId: string, path: string, width: nu
 
 export async function deleteProjectImage(imageId: string) {
   const { db } = await requireAdmin();
-  const { data } = await db.from('v2_project_images').delete().eq('id', imageId).select('bucket, path').single();
-  await removeOwnFiles(db, data ? [data] : []);
+  const { data } = await db.from('v2_project_images').delete().eq('id', imageId).select('bucket, path, thumb_path').single();
+  await removeOwnFiles(db, data ? withThumbs([data]) : []);
   published();
 }
 
-/** Swap an image with its neighbour (direction -1 = earlier). */
-export async function moveProjectImage(projectId: string, imageId: string, direction: -1 | 1) {
+/** Saves a dragged order: `ids` is the project's full image list, first to last. */
+export async function reorderProjectImages(projectId: string, ids: string[]) {
   const { db } = await requireAdmin();
-  const { data: images } = await db.from('v2_project_images').select('id, sort').eq('project_id', projectId).order('sort');
-  if (!images) return;
-  const from = images.findIndex((i) => i.id === imageId);
-  const to = from + direction;
-  if (from < 0 || to < 0 || to >= images.length) return;
-  [images[from], images[to]] = [images[to], images[from]];
-  await Promise.all(images.map((img, sort) => db.from('v2_project_images').update({ sort }).eq('id', img.id)));
+  const { data: images } = await db.from('v2_project_images').select('id, sort').eq('project_id', projectId);
+  if (!images || images.length !== ids.length) throw new Error('Daftar gambar berubah, muat ulang halaman.');
+  const current = new Map(images.map((i) => [i.id, i.sort]));
+  if (ids.some((id) => !current.has(id))) throw new Error('Gambar tidak dikenal');
+  const changed = ids.map((id, sort) => ({ id, sort })).filter(({ id, sort }) => current.get(id) !== sort);
+  for (let i = 0; i < changed.length; i += 20) {
+    const results = await Promise.all(changed.slice(i, i + 20).map(({ id, sort }) => db.from('v2_project_images').update({ sort }).eq('id', id)));
+    const failed = results.find((r) => r.error);
+    if (failed?.error) throw new Error(failed.error.message);
+  }
   published();
+}
+
+export async function setImageFeatured(imageId: string, featured: boolean) {
+  const { db } = await requireAdmin();
+  const { error } = await db.from('v2_project_images').update({ featured }).eq('id', imageId);
+  if (error) throw new Error(error.message);
+  published();
+}
+
+/* ---------- feed collections ---------- */
+
+export type PreviewResult =
+  | { ok: true; source: string; code: string; postedOn: string | null; caption: string | null; type: string; data: string }
+  | { ok: false; error: string };
+
+/** Fetches one Instagram post's image for the browser to compress and upload (base64, no storage yet). */
+export async function instagramPreview(url: string): Promise<PreviewResult> {
+  await requireAdmin();
+  const code = instagramCode(url);
+  if (!code) return { ok: false, error: 'bukan link post Instagram' };
+  try {
+    const { image, type, caption } = await fetchInstagramPreview(code);
+    return { ok: true, source: instagramUrl(code), code, postedOn: instagramDate(code), caption, type, data: Buffer.from(image).toString('base64') };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'gagal' };
+  }
+}
+
+const feedImageSchema = z.object({
+  path: z.string().max(300),
+  thumb_path: z.string().max(300).nullable(),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  source_url: z.string().regex(/^https:\/\/\S+$/).max(500).nullable(),
+  posted_on: z.iso.date().nullable(),
+  caption: z.string().max(200).nullable(),
+});
+
+/** Records an uploaded feed image (full + thumbnail). Returns 'duplicate' if the post is already in. */
+export async function addFeedImage(projectId: string, input: z.input<typeof feedImageSchema>): Promise<'ok' | 'duplicate'> {
+  const { db } = await requireAdmin();
+  const img = feedImageSchema.parse(input);
+  const prefix = `${MEDIA_ROOT}/projects/${projectId}/`;
+  if (!img.path.startsWith(prefix) || (img.thumb_path && !img.thumb_path.startsWith(prefix))) throw new Error('Unexpected upload path');
+  const { data: last } = await db.from('v2_project_images').select('sort').eq('project_id', projectId).order('sort', { ascending: false }).limit(1).maybeSingle();
+  const { error } = await db.from('v2_project_images').insert({
+    project_id: projectId,
+    path: img.path,
+    thumb_path: img.thumb_path,
+    width: img.width,
+    height: img.height,
+    source_url: img.source_url,
+    posted_on: img.posted_on,
+    alt: img.caption ? { id: img.caption, en: img.caption } : null,
+    sort: (last?.sort ?? -1) + 1,
+  });
+  if (error?.code === '23505') {
+    await removeOwnFiles(db, withThumbs([{ bucket: MEDIA_BUCKET, path: img.path, thumb_path: img.thumb_path }]));
+    return 'duplicate';
+  }
+  if (error) throw new Error(error.message);
+  published();
+  return 'ok';
+}
+
+/** Newest post first; images without a date keep their relative order at the end. */
+export async function sortFeedByDate(projectId: string) {
+  const { db } = await requireAdmin();
+  const { data } = await db.from('v2_project_images').select('id, sort, posted_on').eq('project_id', projectId).order('sort');
+  if (!data) return;
+  const ids = [...data]
+    .sort((a, b) => (a.posted_on && b.posted_on ? b.posted_on.localeCompare(a.posted_on) : a.posted_on ? -1 : b.posted_on ? 1 : a.sort - b.sort))
+    .map((i) => i.id);
+  await reorderProjectImages(projectId, ids);
 }
 
 /* ---------- experience & education ---------- */

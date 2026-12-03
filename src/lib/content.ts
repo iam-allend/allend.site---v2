@@ -1,7 +1,7 @@
 import 'server-only';
 import { unstable_cache } from 'next/cache';
 import { publicDb } from '@/lib/supabase/public';
-import type { Category, Education, Experience, Profile, Project, ProjectCard, ProjectRef, SkillGroup } from '@/lib/types';
+import type { Category, Education, Experience, FeedCollection, Profile, Project, ProjectCard, ProjectRef, SkillGroup } from '@/lib/types';
 
 /** Every public read is cached under this tag; admin writes call revalidateTag(CONTENT_TAG). */
 export const CONTENT_TAG = 'content';
@@ -15,7 +15,7 @@ function must<T>(result: { data: T | null; error: { message: string } | null }, 
 }
 
 /** Only what a card needs, with at most three images (the thumbnails). */
-const CARD_FIELDS = 'id, slug, category, year, featured, sort, title, client, summary, scope, links, images:v2_project_images(id, bucket, path, width, height, alt, sort), photos:v2_project_images(count)';
+const CARD_FIELDS = 'id, slug, category, layout, year, featured, sort, title, client, summary, scope, links, images:v2_project_images(id, bucket, path, width, height, alt, sort), photos:v2_project_images(count)';
 
 const cardQuery = () =>
   publicDb
@@ -51,7 +51,8 @@ export const getFeaturedProjects = cached('projects:featured', async () =>
 
 export const getProjectPage = cached('projects:page', async (category: string | null, page: number, per: number) => {
   const from = (page - 1) * per;
-  let query = cardQuery().range(from, from + per - 1);
+  // Feed collections render as grids below the cards (getFeeds), not as paged cards.
+  let query = cardQuery().eq('layout', 'case').range(from, from + per - 1);
   if (category) query = query.eq('category', category);
   const { data, count, error } = await query;
   if (error) throw new Error(`Could not load projects: ${error.message}`);
@@ -102,6 +103,20 @@ export const getProject = cached('project', async (slug: string) =>
       .order('sort', { referencedTable: 'images' })
       .maybeSingle(),
     'project',
+  ),
+);
+
+/** Every published feed collection with all its images (lean columns; grids lazy-load thumbnails). */
+export const getFeeds = cached('projects:feeds', async () =>
+  must<FeedCollection[]>(
+    await publicDb
+      .from('v2_projects')
+      .select('id, slug, category, year, title, client, role, period, images:v2_project_images(id, bucket, path, thumb_path, width, height, alt, sort, source_url)')
+      .eq('status', 'published')
+      .eq('layout', 'feed')
+      .order('sort')
+      .order('sort', { referencedTable: 'images' }),
+    'feeds',
   ),
 );
 

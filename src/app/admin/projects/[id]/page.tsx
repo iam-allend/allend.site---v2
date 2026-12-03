@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { ActionButton } from '@/components/admin/AdminForm';
 import { IconExternal } from '@/components/admin/icons';
 import { ProjectForm } from '@/components/admin/ProjectForm';
+import { FeedManager } from '@/components/admin/FeedManager';
 import { ProjectImages } from '@/components/admin/ProjectImages';
 import { deleteProject } from '@/app/admin/actions';
 import { requireAdmin } from '@/lib/auth';
@@ -45,13 +46,30 @@ export default async function EditProjectPage({ params }: { params: Promise<{ id
       </div>
 
       <section className="form-section">
-        <header>
-          <h2>Gambar</h2>
-          <p>{p.images.length} gambar. Tiga pertama jadi thumbnail; semuanya tampil di galeri detail.</p>
-        </header>
-        <div className="form-section-body">
-          <ProjectImages projectId={p.id} images={p.images.map((img) => ({ ...img, url: mediaUrl(img.path, img.bucket) }))} />
-        </div>
+        {p.layout === 'feed' ? (
+          <>
+            <header>
+              <h2>Desain</h2>
+              <p>Koleksi feed: semua desain tampil langsung sebagai grid di halaman Karya, tanpa halaman detail.</p>
+            </header>
+            <div className="form-section-body">
+              <FeedManager
+                projectId={p.id}
+                images={p.images.map((img) => ({ ...img, url: mediaUrl(img.path, img.bucket), thumb: mediaUrl(img.thumb_path ?? img.path, img.bucket) }))}
+              />
+            </div>
+          </>
+        ) : (
+          <>
+            <header>
+              <h2>Gambar</h2>
+              <p>{p.images.length} gambar. Tiga pertama jadi thumbnail; semuanya tampil di galeri detail.</p>
+            </header>
+            <div className="form-section-body">
+              <ProjectImages projectId={p.id} images={p.images.map((img) => ({ ...img, url: mediaUrl(img.path, img.bucket) }))} />
+            </div>
+          </>
+        )}
       </section>
 
       <ProjectForm project={p} categories={(categories ?? []) as Category[]} nextSort={p.sort} />

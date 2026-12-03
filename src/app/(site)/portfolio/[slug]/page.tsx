@@ -1,7 +1,7 @@
 import { emphasise } from '@/components/site/emphasis';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { ProjectGallery } from '@/components/site/ProjectGallery';
 import { FrameView, projectFrames } from '@/components/site/ProjectMedia';
 import { copy } from '@/lib/copy';
@@ -28,6 +28,8 @@ export default async function ProjectPage({ params }: Props) {
   // All three are cached and independent, so they resolve in one parallel round trip.
   const [project, categories, { prev, next }] = await Promise.all([getProject(slug), getCategories(), getNeighbours(slug)]);
   if (!project) notFound();
+  // Feed collections have no detail page: their grid lives on /portfolio.
+  if (project.layout === 'feed') redirect(`/portfolio?c=${project.category}#${project.slug}`);
 
   const category = categories.find((c) => c.slug === project.category);
   const c = copy.project;
