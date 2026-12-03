@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Pager } from '@/components/Pager';
-import { FeedCard, type FeedBlock } from '@/components/site/FeedCollections';
+import { FeedTiles, type FeedBlock } from '@/components/site/FeedCollections';
 import { WorkCard } from '@/components/site/WorkCard';
 import { copy } from '@/lib/copy';
 import { getCategories, getCategoryCounts, getFeeds, getProjectPage, pageParams } from '@/lib/content';
@@ -32,16 +32,15 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
 
   const categoryName = (slug: string) => t(categories.find((cat) => cat.slug === slug)?.name);
 
-  // Feed collections take their card's place in the grid as one full-width card with every design.
+  // A feed collection takes its card's place in the grid, spread into one tile per design.
+  const month = new Intl.DateTimeFormat(lang === 'id' ? 'id-ID' : 'en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
   const feedBlock = (slug: string): FeedBlock | null => {
     const f = feeds.find((x) => x.slug === slug);
     if (!f || f.images.length === 0) return null;
     return {
       slug: f.slug,
       title: t(f.title),
-      category: categoryName(f.category),
-      meta: [t(f.client), t(f.role), t(f.period) || f.year].filter(Boolean).join(' · '),
-      summary: t(f.summary),
+      brand: t(f.client) || t(f.title),
       items: f.images.map((img, i) => ({
         thumb: mediaUrl(img.thumb_path ?? img.path, img.bucket),
         full: mediaUrl(img.path, img.bucket),
@@ -49,10 +48,11 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
         height: img.height,
         alt: img.alt ? t(img.alt) : `${t(f.title)} ${i + 1}`,
         source: img.source_url ?? null,
+        date: img.posted_on ? month.format(new Date(img.posted_on)) : null,
       })),
     };
   };
-  const feedLabels = { designs: t(copy.work.designs), viewPost: t(copy.work.viewPost), prev: t(copy.project.prevPhoto), next: t(copy.project.nextPhoto), close: t(copy.project.close) };
+  const feedLabels = { viewPost: t(copy.work.viewPost), prev: t(copy.project.prevPhoto), next: t(copy.project.nextPhoto), close: t(copy.project.close) };
 
   const filters = [
     { slug: null, label: t(copy.work.all), count: total },
@@ -73,7 +73,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
             {result.items.map((p, i) => {
               const block = p.layout === 'feed' ? feedBlock(p.slug) : null;
               return block
-                ? <FeedCard key={p.id} block={block} labels={feedLabels} />
+                ? <FeedTiles key={p.id} block={block} labels={feedLabels} />
                 : <WorkCard key={p.id} project={p} lang={lang} categoryName={categoryName(p.category)} eager={i < 2} />;
             })}
           </div>

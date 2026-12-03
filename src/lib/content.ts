@@ -110,7 +110,7 @@ export const getFeeds = cached('projects:feeds', async () =>
   must<FeedCollection[]>(
     await publicDb
       .from('v2_projects')
-      .select('id, slug, category, year, title, client, summary, role, period, images:v2_project_images(id, bucket, path, thumb_path, width, height, alt, sort, source_url)')
+      .select('id, slug, category, year, title, client, summary, role, period, images:v2_project_images(id, bucket, path, thumb_path, width, height, alt, sort, source_url, posted_on)')
       .eq('status', 'published')
       .eq('layout', 'feed')
       .order('sort')

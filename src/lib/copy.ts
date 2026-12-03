@@ -53,7 +53,6 @@ export const copy = {
     empty: l('Belum ada proyek di kategori ini.', 'No projects in this category yet.'),
     photos: l('foto', 'photos'),
     details: l('Lihat detail', 'View details'),
-    designs: l('desain', 'designs'),
     viewPost: l('Lihat post', 'View post'),
     seeDesigns: l('Lihat desain', 'See the designs'),
   },
