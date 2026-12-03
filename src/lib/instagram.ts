@@ -52,20 +52,24 @@ export async function fetchInstagramPreview(code: string): Promise<InstagramPrev
   return { image, type, caption: readCaption(html) };
 }
 
+/** Instagram's own caption limit. */
+const MAX_CAPTION = 2200;
+
 /**
  * Caption text after the username link, up to the comments block (or the caption's end
- * when a post has no comments), without hashtags.
+ * when a post has no comments). Keeps line breaks; drops hashtags and markdown asterisks.
  */
 function readCaption(html: string): string | null {
   const raw = html.match(/class="Caption">([\s\S]*?)(?:<div class="CaptionComments"|<\/div>)/)?.[1];
   if (!raw) return null;
-  const text = decode(raw.replace(/<a class="CaptionUsername"[\s\S]*?<\/a>/, '').replace(/<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, ''))
-    .replace(/(^|\s)#[\p{L}\p{N}_]+/gu, ' ')
+  const text = decode(raw.replace(/<a class="CaptionUsername"[\s\S]*?<\/a>/, '').replace(/<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, ''))
+    .replace(/(^|[ \t\n])#[\p{L}\p{N}_]+/gu, '$1')
     .replace(/\*+/g, '') // markdown-style bold some captions carry
-    .replace(/\s+/g, ' ')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/ *\n */g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
     .trim();
-  if (!text) return null;
-  return text.length > 160 ? `${text.slice(0, 157).replace(/\s+\S*$/, '')}…` : text;
+  return text ? text.slice(0, MAX_CAPTION) : null;
 }
 
 /** Caption only (for refreshing posts imported before captions were read). */

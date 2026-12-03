@@ -76,7 +76,7 @@ export type ProjectCard = Pick<Project, 'id' | 'slug' | 'category' | 'layout' | 
 };
 
 /** A feed collection as /portfolio shows it: card facts plus every image. */
-export type FeedCollection = Pick<Project, 'id' | 'slug' | 'category' | 'year' | 'title' | 'client' | 'summary' | 'role' | 'period' | 'images'>;
+export type FeedCollection = Pick<Project, 'id' | 'slug' | 'category' | 'year' | 'title' | 'client' | 'summary' | 'overview' | 'scope' | 'role' | 'period' | 'highlights' | 'links' | 'images'>;
 
 /** Minimal project reference (index, neighbours). */
 export type ProjectRef = Pick<Project, 'id' | 'slug' | 'sort' | 'category' | 'title' | 'summary' | 'images'>;

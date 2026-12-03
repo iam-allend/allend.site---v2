@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Pager } from '@/components/Pager';
 import { DesignTile, type DesignTileData } from '@/components/site/DesignTile';
-import { FeedLightbox, type FeedCollection } from '@/components/site/FeedCollections';
+import { FeedLightbox, type FeedCollection, type FeedLabels } from '@/components/site/FeedCollections';
 import { WorkCard } from '@/components/site/WorkCard';
 import { copy } from '@/lib/copy';
 import { getCategories, getCategoryCounts, getFeeds, getProjectPage, pageParams } from '@/lib/content';
@@ -46,14 +46,25 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
     if (feed) {
       const title = t(feed.title);
       const brand = t(feed.client) || title;
+      const facts = [
+        { label: t(copy.project.client), value: t(feed.client) },
+        { label: t(copy.project.role), value: t(feed.role) },
+        { label: t(copy.project.period), value: t(feed.period) || (feed.year ?? '') },
+        { label: t(copy.project.scope), value: t(feed.scope) },
+      ].filter((f) => f.value);
       collections[feed.slug] = {
         title,
         brand,
+        facts,
+        overview: t(feed.overview) || t(feed.summary) || null,
+        highlights: feed.highlights.map((h) => t(h)).filter(Boolean),
+        links: feed.links.map((l) => ({ label: l.label ?? new URL(l.url).hostname.replace(/^www./, ''), url: l.url })),
         items: feed.images.map((img, i) => ({
           full: mediaUrl(img.path, img.bucket),
           width: img.width,
           height: img.height,
-          alt: img.alt ? t(img.alt) : `${title} ${i + 1}`,
+          alt: `${title} ${i + 1}`,
+          caption: img.alt ? t(img.alt) : null,
           source: img.source_url ?? null,
           date: img.posted_on ? day.format(new Date(img.posted_on)) : null,
         })),
@@ -99,7 +110,15 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
     }];
   });
   const rows = packRows<ProjectCard, DesignTileData>(cells);
-  const feedLabels = { viewPost: t(copy.work.viewPost), prev: t(copy.project.prevPhoto), next: t(copy.project.nextPhoto), close: t(copy.project.close) };
+  const feedLabels: FeedLabels = {
+    viewPost: t(copy.work.viewPost),
+    prev: t(copy.project.prevPhoto),
+    next: t(copy.project.nextPhoto),
+    close: t(copy.project.close),
+    caption: t(copy.work.caption),
+    about: t(copy.work.aboutCollection),
+    whatIDid: t(copy.project.whatIDid),
+  };
 
   const filters = [
     { slug: null, label: t(copy.work.all), count: total },

@@ -54,6 +54,8 @@ export const copy = {
     photos: l('foto', 'photos'),
     details: l('Lihat detail', 'View details'),
     viewPost: l('Lihat post', 'View post'),
+    caption: l('Caption', 'Caption'),
+    aboutCollection: l('Tentang koleksi', 'About this collection'),
     seeDesigns: l('Lihat desain', 'See the designs'),
   },
   pager: {

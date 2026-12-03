@@ -131,7 +131,7 @@ const feedImageSchema = z.object({
   height: z.number().int().positive(),
   source_url: z.string().regex(/^https:\/\/\S+$/).max(500).nullable(),
   posted_on: z.iso.date().nullable(),
-  caption: z.string().max(200).nullable(),
+  caption: z.string().max(2200).nullable(),
 });
 
 /** Records an uploaded feed image (full + thumbnail). Returns 'duplicate' if the post is already in. */
