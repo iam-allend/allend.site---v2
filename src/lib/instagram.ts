@@ -49,12 +49,31 @@ export async function fetchInstagramPreview(code: string): Promise<InstagramPrev
   const image = await img.arrayBuffer();
   if (image.byteLength > MAX_IMAGE_BYTES) throw new Error('gambar terlalu besar');
 
-  // Caption: text after the username link, up to the comments block.
-  const raw = html.match(/class="Caption">([\s\S]*?)<div class="CaptionComments"/)?.[1];
-  const caption = raw
-    ? decode(raw.replace(/<a class="CaptionUsername"[\s\S]*?<\/a>/, '').replace(/<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, ''))
-        .replace(/\s+/g, ' ').trim().slice(0, 160) || null
-    : null;
+  return { image, type, caption: readCaption(html) };
+}
 
-  return { image, type, caption };
+/**
+ * Caption text after the username link, up to the comments block (or the caption's end
+ * when a post has no comments), without hashtags.
+ */
+function readCaption(html: string): string | null {
+  const raw = html.match(/class="Caption">([\s\S]*?)(?:<div class="CaptionComments"|<\/div>)/)?.[1];
+  if (!raw) return null;
+  const text = decode(raw.replace(/<a class="CaptionUsername"[\s\S]*?<\/a>/, '').replace(/<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, ''))
+    .replace(/(^|\s)#[\p{L}\p{N}_]+/gu, ' ')
+    .replace(/\*+/g, '') // markdown-style bold some captions carry
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!text) return null;
+  return text.length > 160 ? `${text.slice(0, 157).replace(/\s+\S*$/, '')}…` : text;
+}
+
+/** Caption only (for refreshing posts imported before captions were read). */
+export async function fetchInstagramCaption(code: string): Promise<string | null> {
+  const page = await fetch(`https://www.instagram.com/p/${code}/embed/captioned/`, {
+    headers: { 'user-agent': UA, 'accept-language': 'en' },
+    signal: AbortSignal.timeout(12000),
+    cache: 'no-store',
+  });
+  return page.ok ? readCaption(await page.text()) : null;
 }
