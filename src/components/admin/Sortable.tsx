@@ -25,6 +25,8 @@ export function Sortable<T>({ items, keyOf, render, onSave, className, disabled 
 }) {
   const [order, setOrder] = useState(items);
   const [dragKey, setDragKey] = useState<string | null>(null);
+  // Ghost box: the held item's own size and start position, set in the same render that shows it.
+  const [ghostBox, setGhostBox] = useState<{ width: number; height: number; x: number; y: number } | null>(null);
   const [saving, setSaving] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const ghost = useRef<HTMLDivElement>(null);
@@ -80,13 +82,10 @@ export function Sortable<T>({ items, keyOf, render, onSave, className, disabled 
     if (!el) return;
     const r = el.getBoundingClientRect();
     active.current = { key, offX: x - r.left, offY: y - r.top, x, y, before: keys(orderRef.current) };
+    setGhostBox({ width: r.width, height: r.height, x: r.left, y: r.top });
     setDragKey(key);
     document.documentElement.classList.add('is-sorting');
     navigator.vibrate?.(8);
-    requestAnimationFrame(() => {
-      if (ghost.current) Object.assign(ghost.current.style, { width: `${r.width}px`, height: `${r.height}px` });
-      placeGhost();
-    });
     frame.current = requestAnimationFrame(tick);
   };
 
@@ -204,7 +203,12 @@ export function Sortable<T>({ items, keyOf, render, onSave, className, disabled 
         })}
       </div>
       {dragged !== undefined && (
-        <div ref={ghost} className="sort-ghost" aria-hidden="true">
+        <div
+          ref={ghost}
+          className="sort-ghost"
+          aria-hidden="true"
+          style={ghostBox ? { width: ghostBox.width, height: ghostBox.height, transform: `translate(${ghostBox.x}px, ${ghostBox.y}px)` } : undefined}
+        >
           {render(dragged, order.indexOf(dragged))}
         </div>
       )}
