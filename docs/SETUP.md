@@ -160,3 +160,13 @@ update v2_ai_conversations set status = 'ai' where channel = 'whatsapp' and exte
    ≤40 KB, dan disimpan di Storage. Tanggal post dihitung dari kode link.
 4. Link yang gagal (post privat, dihapus, atau dibatasi Instagram): klik *Coba lagi*, atau
    *Unggah gambar* di barisnya untuk memakai file sendiri dengan link yang sama.
+
+## 5. Cetak portofolio PDF
+
+Buka **Admin → Cetak PDF** (`/admin/print`).
+
+1. Pilih bahasa, halaman profil & CV (sertakan/tanpa), mode gambar desain, dan batas gambar per koleksi.
+2. Centang proyek yang mau dimasukkan, lalu klik **Perbarui pratinjau**. Tanpa pilihan, yang tercentang adalah proyek unggulan ditambah semua koleksi desain.
+3. Klik **Cetak / simpan PDF**, pilih tujuan "Simpan sebagai PDF", ukuran A4, dan aktifkan "Grafis latar".
+
+Untuk koleksi desain, gambar bertanda ★ di halaman proyek dipakai lebih dulu. Pilihan tersimpan di URL, jadi halaman bisa di-bookmark untuk dicetak ulang.

@@ -28,3 +28,4 @@ export const IconExternal = svg(<><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 1
 export const IconArchive = svg(<><rect x="3" y="4" width="18" height="5" rx="1" /><path d="M5 9v10h14V9M10 13h4" /></>);
 export const IconReply = svg(<><path d="M9 7 4 12l5 5" /><path d="M4 12h10a6 6 0 0 1 6 6" /></>);
 export const IconLogout = svg(<><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" /></>);
+export const IconPrinter = svg(<><path d="M7 9V4h10v5" /><rect x="3" y="9" width="18" height="8" rx="2" /><path d="M7 14h10v6H7z" /></>);

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { IconClock, IconFolder, IconHome, IconLayers, IconMail, IconUser } from './icons';
+import { IconClock, IconFolder, IconHome, IconLayers, IconMail, IconPrinter, IconUser } from './icons';
 
 const ITEMS = [
   { href: '/admin', label: 'Ringkasan', Icon: IconHome },
@@ -11,6 +11,7 @@ const ITEMS = [
   { href: '/admin/skills', label: 'Keahlian', Icon: IconLayers },
   { href: '/admin/messages', label: 'Pesan', Icon: IconMail },
   { href: '/admin/profile', label: 'Profil & CV', Icon: IconUser },
+  { href: '/admin/print', label: 'Cetak PDF', Icon: IconPrinter },
 ];
 
 export function AdminNav({ unread }: { unread: number }) {
