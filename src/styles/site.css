@@ -985,14 +985,19 @@ html[data-bit="dock"] .chat-hello { bottom: calc(84px + var(--bit-h, 56px)); }
 .chips.on-paper li.key { background: var(--ink); }
 
 /* ---------- design feed collections (/portfolio) ---------- */
-/* /portfolio rows (lib/work-rows): web cards, 4:5 design tiles, or a web card with one design beside it. */
-.work-rows { display: grid; gap: 28px; }
-.work-row { display: grid; gap: 24px; }
-.work-row.ww { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.work-row.ddd { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
-.work-row.wd { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
-/* Beside a web card the tile takes the card's height; its image covers (close to 4:5 anyway). */
-.work-row.wd .dtile img, .work-row.wd .dtile-blank { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; }
+/* /portfolio: web cards and design tiles each in their own grid, sized by the column's width. */
+.work-rows { display: grid; gap: 44px; container-type: inline-size; }
+.work-grid { display: grid; gap: 28px 24px; }
+.work-grid.web { grid-template-columns: 1fr; }
+.work-grid.design { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+@container (min-width: 520px) {
+  .work-grid.web { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .work-grid.design { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+}
+@container (min-width: 820px) {
+  .work-grid.web { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .work-grid.design { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 
 .dtile {
   position: relative; display: block; width: 100%; min-height: 0; padding: 0; border: 1px solid var(--rule); border-radius: var(--r-lg);
@@ -1025,11 +1030,6 @@ a.dtile { cursor: pointer; }
   .dtile-text, .dtile-cta, .dtile-sub { display: none; }
 }
 @media (max-width: 720px) {
-  .work-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 12px; }
-  .work-row { display: contents; }
-  .work-rows > .empty, .work-rows .wcard { grid-column: 1 / -1; }
-  .work-rows .wcard { margin-bottom: 16px; }
-  .work-row.wd .dtile img, .work-row.wd .dtile-blank { position: static; height: auto; aspect-ratio: 4 / 5; }
   .dtile-info strong { font-size: 13.5px; }
 }
 

@@ -2,6 +2,7 @@ import { saveProject } from '@/app/admin/actions';
 import type { Category, LinkKind, Project } from '@/lib/types';
 import { AdminForm, FormSection } from './AdminForm';
 import { Area, Bilingual, BilingualList, Check, Select, Text } from './fields';
+import { SortField, type UsedSort } from './SortField';
 
 const linkOf = (project: Project | undefined, kind: LinkKind) => project?.links.find((x) => x.kind === kind)?.url;
 
@@ -11,7 +12,7 @@ const otherLinkLines = (project?: Project) =>
     .map((x) => (x.label ? `${x.label} | ${x.url}` : x.url))
     .join('\n');
 
-export function ProjectForm({ project, categories, nextSort }: { project?: Project; categories: Category[]; nextSort: number }) {
+export function ProjectForm({ project, categories, nextSort, usedSorts }: { project?: Project; categories: Category[]; nextSort: number; usedSorts: UsedSort[] }) {
   return (
     <AdminForm action={saveProject.bind(null, project?.id ?? null)} submit={project ? 'Simpan perubahan' : 'Buat proyek'}>
       <FormSection title="Dasar" help="Judul, alamat, dan di mana proyek ini tampil.">
@@ -22,7 +23,7 @@ export function ProjectForm({ project, categories, nextSort }: { project?: Proje
         </div>
         <div className="adm-row">
           <Select name="status" label="Status" value={project?.status ?? 'draft'} options={[{ value: 'draft', label: 'Draf' }, { value: 'published', label: 'Terbit' }]} />
-          <Text name="sort" label="Urutan" type="number" value={project?.sort ?? nextSort} />
+          <SortField value={project?.sort ?? nextSort} used={usedSorts} />
         </div>
         <Select name="layout" label="Tampilan" value={project?.layout ?? 'case'} options={[{ value: 'case', label: 'Studi kasus: kartu dengan halaman detail' }, { value: 'feed', label: 'Koleksi feed: semua gambar tampil langsung di Karya' }]} />
         <Check name="featured" label="Unggulan, tampil di beranda" checked={project?.featured} />

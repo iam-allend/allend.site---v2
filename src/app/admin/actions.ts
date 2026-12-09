@@ -45,6 +45,12 @@ export async function saveProject(id: string | null, _: FormState, form: FormDat
   const parsed = projectSchema.safeParse(formObject(form, ['featured']));
   if (!parsed.success) return invalidState(parsed.error);
 
+  // Each project keeps its own order number (the form checks too; this guards stale pages).
+  let clash = db.from('v2_projects').select('title').eq('sort', parsed.data.sort).limit(1);
+  if (id) clash = clash.neq('id', id);
+  const { data: taken } = await clash.maybeSingle();
+  if (taken) return { error: `Urutan ${parsed.data.sort} sudah dipakai “${(taken.title as { id: string }).id}”.`, invalid: ['sort'] };
+
   if (id) {
     const { error } = await db.from('v2_projects').update(parsed.data).eq('id', id);
     if (error) return dbError(error.message);

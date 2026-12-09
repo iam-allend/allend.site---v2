@@ -8,10 +8,11 @@ export const metadata: Metadata = { title: 'Proyek baru' };
 
 export default async function NewProjectPage() {
   const { db } = await requireAdmin();
-  const [{ data: categories }, { data: last }] = await Promise.all([
+  const [{ data: categories }, { data: all }] = await Promise.all([
     db.from('v2_categories').select('*').order('sort'),
-    db.from('v2_projects').select('sort').order('sort', { ascending: false }).limit(1).maybeSingle(),
+    db.from('v2_projects').select('sort, title').order('sort'),
   ]);
+  const used = (all ?? []).map((p) => ({ sort: p.sort as number, title: (p.title as { id: string }).id }));
 
   return (
     <>
@@ -22,7 +23,7 @@ export default async function NewProjectPage() {
           <p>Gambar bisa ditambahkan setelah proyek dibuat.</p>
         </div>
       </div>
-      <ProjectForm categories={(categories ?? []) as Category[]} nextSort={(last?.sort ?? 0) + 10} />
+      <ProjectForm categories={(categories ?? []) as Category[]} nextSort={(used.at(-1)?.sort ?? 0) + 10} usedSorts={used} />
     </>
   );
 }

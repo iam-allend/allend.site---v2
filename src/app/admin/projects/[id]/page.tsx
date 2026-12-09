@@ -16,9 +16,10 @@ export const metadata: Metadata = { title: 'Ubah proyek' };
 export default async function EditProjectPage({ params }: { params: Promise<{ id: string }> }) {
   const { db } = await requireAdmin();
   const { id } = await params;
-  const [{ data: project }, { data: categories }] = await Promise.all([
+  const [{ data: project }, { data: categories }, { data: others }] = await Promise.all([
     db.from('v2_projects').select('*, images:v2_project_images(*)').eq('id', id).order('sort', { referencedTable: 'images' }).maybeSingle(),
     db.from('v2_categories').select('slug, name, sort').order('sort'),
+    db.from('v2_projects').select('sort, title').neq('id', id).order('sort'),
   ]);
   if (!project) notFound();
   const p = project as Project;
@@ -72,7 +73,7 @@ export default async function EditProjectPage({ params }: { params: Promise<{ id
         )}
       </section>
 
-      <ProjectForm project={p} categories={(categories ?? []) as Category[]} nextSort={p.sort} />
+      <ProjectForm project={p} categories={(categories ?? []) as Category[]} nextSort={p.sort} usedSorts={(others ?? []).map((o) => ({ sort: o.sort as number, title: (o.title as { id: string }).id }))} />
     </>
   );
 }
