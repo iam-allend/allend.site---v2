@@ -9,6 +9,8 @@ import { getCategories, getCategoryCounts, getFeeds, getProjectPage, pageParams 
 import { mediaUrl } from '@/lib/format';
 import { translator, tr } from '@/lib/i18n';
 import { getLang } from '@/lib/lang';
+import type { ProjectCard } from '@/lib/types';
+import { workRows, type WorkItem } from '@/lib/work-rows';
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await getLang();
@@ -34,13 +36,11 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
   const categoryName = (slug: string) => t(categories.find((cat) => cat.slug === slug)?.name);
 
   // Design projects show as 4:5 tiles (feed collections spread into one tile per post);
-  // everything else keeps the web card. Web cards come first, then the design tiles,
-  // each in its own grid so a row never mixes the two sizes.
+  // everything else keeps the web card. workRows lays them out in sort order, one kind per
+  // row: two web cards, or three designs.
   const day = new Intl.DateTimeFormat(lang === 'id' ? 'id-ID' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   const collections: Record<string, FeedCollection> = {};
-  const webCards = result.items.filter((p) => p.category !== 'design');
-  const designTiles = result.items.flatMap((p): DesignTileData[] => {
-    if (p.category !== 'design') return [];
+  const tilesOf = (p: ProjectCard): DesignTileData[] => {
     const feed = p.layout === 'feed' ? feeds.find((f) => f.slug === p.slug) : undefined;
     if (feed) {
       const title = t(feed.title);
@@ -99,7 +99,12 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
         text: t(p.summary) || null,
         cta: t(copy.work.details),
     }];
-  });
+  };
+  const rows = workRows<ProjectCard, DesignTileData>(result.items.flatMap((p): WorkItem<ProjectCard, DesignTileData>[] =>
+    p.category === 'design'
+      ? tilesOf(p).map((d) => ({ kind: 'design', key: d.key, item: d }))
+      : [{ kind: 'web', key: p.id, item: p }],
+  ));
   const feedLabels: FeedLabels = {
     viewPost: t(copy.work.viewPost),
     prev: t(copy.project.prevPhoto),
@@ -126,16 +131,13 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
         <div>
           <div className="work-rows">
             {result.items.length === 0 && <p className="empty">{t(copy.work.empty)}</p>}
-            {webCards.length > 0 && (
-              <div className="work-grid web">
-                {webCards.map((p, i) => <WorkCard key={p.id} project={p} lang={lang} categoryName={categoryName(p.category)} eager={i < 2} />)}
+            {rows.map((row, r) => (
+              <div key={row.key} className={`work-grid ${row.kind}`}>
+                {row.kind === 'web'
+                  ? row.items.map((p) => <WorkCard key={p.id} project={p} lang={lang} categoryName={categoryName(p.category)} eager={r === 0} />)
+                  : row.items.map((d) => <DesignTile key={d.key} tile={d} />)}
               </div>
-            )}
-            {designTiles.length > 0 && (
-              <div className="work-grid design">
-                {designTiles.map((d) => <DesignTile key={d.key} tile={d} />)}
-              </div>
-            )}
+            ))}
           </div>
           {Object.keys(collections).length > 0 && <FeedLightbox collections={collections} labels={feedLabels} />}
           <Pager
