@@ -28,14 +28,33 @@ function save(s: Saved) {
   } catch {}
 }
 
-/** Tiny safe formatter: paragraphs, line breaks and **bold**. React escapes everything else. */
-function Rich({ text }: { text: string }) {
+/** One line: **bold** and [links](/path or https://…). Anything else stays plain text. */
+function Inline({ text, onNavigate }: { text: string; onNavigate: () => void }) {
+  return text.split(/(\*\*.+?\*\*|\[[^\]]+\]\([^)\s]+\)|\*[^*\s][^*]*\*)/g).map((part, k) => {
+    const bold = /^\*\*(.+)\*\*$/.exec(part);
+    if (bold) return <strong key={k}><Inline text={bold[1]} onNavigate={onNavigate} /></strong>;
+    const em = /^\*([^*]+)\*$/.exec(part);
+    if (em) return <em key={k}>{em[1]}</em>;
+    const link = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(part);
+    if (link) {
+      const [, label, href] = link;
+      // Site paths navigate in place (and close the panel on phones); only https links leave the site.
+      if (href.startsWith('/') && !href.startsWith('//')) return <Link key={k} href={href} onClick={onNavigate}>{label}</Link>;
+      if (href.startsWith('https://')) return <a key={k} href={href} target="_blank" rel="noopener noreferrer">{label}</a>;
+      return label;
+    }
+    return part;
+  });
+}
+
+/** Tiny safe formatter: paragraphs, line breaks, **bold** and links. React escapes everything else. */
+function Rich({ text, onNavigate = () => {} }: { text: string; onNavigate?: () => void }) {
   return text.split(/\n{2,}/).map((para, i) => (
     <p key={i}>
       {para.split('\n').map((line, j) => (
         <Fragment key={j}>
           {j > 0 && <br />}
-          {line.split(/\*\*(.+?)\*\*/g).map((part, k) => (k % 2 ? <strong key={k}>{part}</strong> : part))}
+          <Inline text={line.replace(/^\s*[*-]\s+/, '• ')} onNavigate={onNavigate} />
         </Fragment>
       ))}
     </p>
@@ -88,6 +107,8 @@ export default function ChatPanel({ lang, text, open, onClose }: { lang: Lang; t
     signalBit(status === 'ok' || status === 'human' ? 'replied' : status === 'blocked' || status === 'limited' ? 'blocked' : 'error');
   }
 
+  // On phones the panel covers the page, so following a link closes it.
+  const closeOnPhone = () => { if (window.matchMedia('(max-width: 560px)').matches) onClose(); };
   const reset = () => setState({ sessionId: crypto.randomUUID(), messages: [] });
 
   return (
@@ -101,12 +122,15 @@ export default function ChatPanel({ lang, text, open, onClose }: { lang: Lang; t
         {state.messages.length > 0 && !state.blocked && (
           <button type="button" className="chat-link" onClick={reset} disabled={busy}>{text.reset}</button>
         )}
+        <button type="button" className="chat-close" aria-label={text.close} onClick={onClose}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
       </header>
 
       <div className="chat-log" ref={log} aria-live="polite">
         <div className="chat-msg bot"><Rich text={text.hello} /></div>
         {state.messages.map((m, i) => (
-          <div key={i} className={`chat-msg ${m.role === 'user' ? 'me' : 'bot'}`}><Rich text={m.content} /></div>
+          <div key={i} className={`chat-msg ${m.role === 'user' ? 'me' : 'bot'}`}><Rich text={m.content} onNavigate={closeOnPhone} /></div>
         ))}
         {busy && <div className="chat-msg bot chat-typing" aria-label={text.typing}><i /><i /><i /></div>}
         {state.messages.length === 0 && (

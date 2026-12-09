@@ -5,7 +5,7 @@ import { copy } from '@/lib/copy';
 import { tr, type Lang } from '@/lib/i18n';
 
 // Web chat endpoint (plan phase 2). Order matters: cheap checks first, LLM last.
-//   origin → body → per-IP soft limit → per-session spam gate → human handoff → askAI
+//   origin → body → per-IP soft limit + per-session spam gate (parallel) → human handoff → askAI
 
 export const maxDuration = 30;
 
@@ -43,12 +43,11 @@ export async function POST(req: Request) {
 
   try {
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || req.headers.get('x-real-ip') || 'unknown';
-    const ipHash = await sha256(`${ip}:${salt()}`);
-    if ((await checkIp(ipHash)) === 'limited') return json({ status: 'limited', reply: tr(errors.limited, lang) }, 429);
-
     // The raw session id stays in the visitor's browser; the database only sees its hash.
-    const contact = await sha256(`web:${sessionId}:${salt()}`);
-    const gate = await checkContact('web', contact);
+    const [ipHash, contact] = await Promise.all([sha256(`${ip}:${salt()}`), sha256(`web:${sessionId}:${salt()}`)]);
+    // Both gates in one round trip; the IP limit still wins when both trip.
+    const [ipGate, gate] = await Promise.all([checkIp(ipHash), checkContact('web', contact)]);
+    if (ipGate === 'limited') return json({ status: 'limited', reply: tr(errors.limited, lang) }, 429);
     if (gate === 'blocked' || gate === 'just_blocked') {
       if (gate === 'just_blocked') console.warn(JSON.stringify({ event: 'ai.blocked', channel: 'web' }));
       await markNotified('web', contact);
@@ -56,10 +55,12 @@ export async function POST(req: Request) {
     }
 
     const conversation = await getConversation('web', contact, lang);
-    await saveMessage(conversation.id, 'user', message);
-    if (conversation.status === 'human') return json({ status: 'human', reply: tr(errors.human, lang) });
+    if (conversation.status === 'human') {
+      await saveMessage(conversation.id, 'user', message);
+      return json({ status: 'human', reply: tr(errors.human, lang) });
+    }
 
-    const result = await reply('web', conversation, { lang, signal: AbortSignal.timeout(25_000) });
+    const result = await reply('web', conversation, { lang, latest: message, signal: AbortSignal.timeout(25_000) });
     return json({ status: result.ok ? 'ok' : 'fallback', reply: result.text });
   } catch (err) {
     console.error(JSON.stringify({ event: 'chat.error', message: err instanceof Error ? err.message : String(err) }));

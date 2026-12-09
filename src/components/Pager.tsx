@@ -5,9 +5,10 @@ type Labels = { showing: string; of: string; perPage: string; prev: string; next
 
 /**
  * Pagination with a page-size switch. Pure links (no client JS); keeps the other
- * query params of `path` intact.
+ * query params of `path` intact. `fixed`: on phones the page numbers float at the bottom
+ * of the screen so they stay reachable below a long list.
  */
-export function Pager({ path, params = {}, page, per, pages, total, labels }: {
+export function Pager({ path, params = {}, page, per, pages, total, labels, fixed = false }: {
   path: string;
   params?: Record<string, string | undefined>;
   page: number;
@@ -15,6 +16,7 @@ export function Pager({ path, params = {}, page, per, pages, total, labels }: {
   pages: number;
   total: number;
   labels: Labels;
+  fixed?: boolean;
 }) {
   const href = (next: { page?: number; per?: number }) => {
     const q = new URLSearchParams();
@@ -32,7 +34,7 @@ export function Pager({ path, params = {}, page, per, pages, total, labels }: {
   const numbers = pageNumbers(page, pages);
 
   return (
-    <nav className="pager" aria-label="Pagination">
+    <nav className={`pager${fixed && pages > 1 ? ' is-fixed' : ''}`} aria-label="Pagination">
       <p className="pager-info">{labels.showing} {first}–{last} {labels.of} {total}</p>
 
       {pages > 1 && (

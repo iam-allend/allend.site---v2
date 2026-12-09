@@ -141,6 +141,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
           </div>
           {Object.keys(collections).length > 0 && <FeedLightbox collections={collections} labels={feedLabels} />}
           <Pager
+            fixed
             path="/portfolio"
             params={{ c: active ?? undefined }}
             page={result.page}

@@ -5,7 +5,7 @@
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { createGroq } from '@ai-sdk/groq';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
-import type { LanguageModel } from 'ai';
+import type { LanguageModel, ProviderMetadata } from 'ai';
 
 export type ProviderId = 'gemini-flash' | 'gemini-flash-lite' | 'groq-70b' | 'groq-oss' | 'cf-workers' | 'openrouter' | 'cerebras';
 
@@ -14,19 +14,27 @@ export type Provider = {
   modelId: string;
   timeoutMs: number;
   model: LanguageModel;
+  /** Per-model request options, e.g. turning thinking down for a fast chat reply. */
+  options?: ProviderMetadata;
 };
 
-// Order chosen from the 2026-11-24 eval (docs/DECISIONS.md D2).
-const DEFAULT_ORDER: ProviderId[] = ['gemini-flash-lite', 'cf-workers', 'gemini-flash', 'groq-oss'];
+// Order from the 2026-12-09 latency check: flash-lite ~0.7–1.3 s, gpt-oss ~0.8–1.5 s,
+// Cloudflare ~4 s; gemini-3.8-flash kept timing out, so it only runs as a last resort.
+const DEFAULT_ORDER: ProviderId[] = ['gemini-flash-lite', 'groq-oss', 'cf-workers', 'gemini-flash'];
 const DEFAULT_TIMEOUT_MS = 8000;
 
 /** Default model per provider (docs checked 2026-11-24, see docs/DECISIONS.md D2). */
 const DEFAULT_MODELS: Partial<Record<ProviderId, string>> = {
   'gemini-flash': 'gemini-3.8-flash',
   'gemini-flash-lite': 'gemini-3.5-flash-lite',
-  'groq-70b': 'llama-3.3-70b-versatile',
   'groq-oss': 'openai/gpt-oss-120b',
   'cf-workers': '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+};
+
+/** Short chat answers need no long reasoning; thinking adds seconds before the first word. */
+const OPTIONS: Partial<Record<ProviderId, ProviderMetadata>> = {
+  'gemini-flash-lite': { google: { thinkingConfig: { thinkingLevel: 'minimal' } } },
+  'groq-oss': { groq: { reasoningEffort: 'low' } },
 };
 
 const env = (name: string) => process.env[name]?.trim() || undefined;
@@ -93,7 +101,7 @@ export function providerChain(order = env('AI_PROVIDER_ORDER')): ChainReport {
       skipped.push({ id, reason: 'missing API key' });
       continue;
     }
-    active.push({ id, modelId, timeoutMs, model });
+    active.push({ id, modelId, timeoutMs, model, options: OPTIONS[id] });
   }
   return { active, skipped };
 }
